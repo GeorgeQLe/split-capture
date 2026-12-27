@@ -3,96 +3,161 @@ Split Capture
 
 **Synchronized desktop and camera recording to separate, recoverable files.**
 
-Split Capture is published by **GeorgeQLe** at
-https://github.com/GeorgeQLe/split-capture. Its focused Dual Capture dashboard
-records native-resolution desktop video and a full-frame camera feed as
-synchronized, independently recoverable files. **Advanced OBS** opens the full
-upstream-derived interface.
+Split Capture records your screen and your camera at the same time, each to its
+own file, so you can crop, move or replace the camera picture when you edit.
+The desktop app is a fork of `OBS Studio <https://obsproject.com>`_ that opens
+in a small recorder window instead of the full OBS interface. The iPhone app in
+``ios`` is a separate SwiftUI app.
 
-Split Capture is based on OBS Studio and remains licensed under the GNU General
-Public License, version 2 or later. Upstream OBS copyright notices, contributor
-credits, APIs, plugin identifiers, internal targets, and compatibility data
-layouts are preserved.
+It is published by GeorgeQLe at https://github.com/GeorgeQLe/split-capture. It is
+not an official OBS Project product.
 
-Upstream OBS Studio documentation
----------------------------------
+Status
+------
 
-OBS Studio <https://obsproject.com>
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Split Capture is in development. There are no downloads yet, so you have to
+build it from source.
 
-.. image:: https://github.com/obsproject/obs-studio/actions/workflows/push.yaml/badge.svg?branch=master
-   :alt: OBS Studio Build Status - GitHub Actions
-   :target: https://github.com/obsproject/obs-studio/actions/workflows/push.yaml?query=branch%3Amaster
+================  ==========================================================
+Platform          State
+================  ==========================================================
+macOS             Main target. The full qualification run with real devices
+                  is still open.
+Windows x64       The build and Dual Capture tests passed on 2026-08-09.
+                  CI is currently off. Recording remains unqualified.
+Linux             Inherited OBS build files only; Dual Capture is untested.
+iPhone            Builds for iOS 26 and later. The tests on physical devices
+                  are still open.
+================  ==========================================================
 
-.. image:: https://badges.crowdin.net/obs-studio/localized.svg
-   :alt: OBS Studio Translation Project Progress
-   :target: https://crowdin.com/project/obs-studio
+What a recording contains
+-------------------------
 
-.. image:: https://img.shields.io/discord/348973006581923840.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2
-   :alt: OBS Studio Discord Server
-   :target: https://obsproject.com/discord
+Choose a display, a camera, a microphone and an output folder, then press
+**Start dual capture**. Each recording gets its own folder::
 
-What is OBS Studio?
--------------------
+    YYYY-MM-DD_HH-mm-ss/
+    ├── desktop.mp4    native display resolution, 30 fps
+    ├── camera.mp4     1920 × 1080, 30 fps
+    └── session.json   duration, tracks, devices, dropped frames, errors
 
-OBS Studio is software designed for capturing, compositing, encoding,
-recording, and streaming video content, efficiently.
+- The two files start together and share one time base.
+- Both are H.264 in Hybrid MP4, a format that stays readable after a crash. In
+  that case ``session.json`` still says ``completed: false``.
+- If one file stops unexpectedly, the other one is stopped too and the session is
+  marked as partial.
+- The microphone can go to both files, to one of them, or to neither. Desktop
+  audio is optional. Track 1 of ``desktop.mp4`` contains the mix. Each source
+  routed to the desktop recording also gets its own track.
 
-It's distributed under the GNU General Public License v2 (or any later
-version) - see the accompanying COPYING file for more details.
+`docs/dual-capture.md <docs/dual-capture.md>`_ describes the audio tracks, the
+manifest and the behavior on errors.
 
-Quick Links
------------
+Limits
+------
 
-- Website: https://obsproject.com
+- The frame rate is 30 fps and the camera size is 1920 × 1080. Neither can be
+  changed in the recorder window.
+- One display and one camera are recorded per session.
+- If no hardware encoder is available, x264 is used. Watch the CPU load and the
+  dropped-frame counters in that case.
+- Dual Capture does not run together with the standard OBS outputs (recording,
+  streaming, replay buffer, virtual camera).
 
-- Help/Documentation/Guides: https://github.com/obsproject/obs-studio/wiki
+**Advanced OBS** opens the full OBS interface when Dual Capture is idle. Your
+scene collections are not changed by the recorder.
 
-- Forums: https://obsproject.com/forum/
+Build the desktop app
+---------------------
 
-- Build Instructions: https://github.com/obsproject/obs-studio/wiki/Install-Instructions
+Clone with submodules::
 
-- Developer/API Documentation: https://obsproject.com/docs
+    git clone --recursive https://github.com/GeorgeQLe/split-capture.git
+    cd split-capture
 
-- Donating/backing/sponsoring: https://obsproject.com/contribute
+The build downloads the prebuilt OBS dependencies and needs several gigabytes of
+disk space.
 
-- Bug Tracker: https://github.com/obsproject/obs-studio/issues
+macOS
+~~~~~
 
-Contributing
-------------
+You need CMake 3.28 or later and Xcode 26.5 or later with its macOS SDK. The
+result runs on macOS 12 or later. ::
 
-- If you would like to help fund or sponsor the project, you can do so
-  via `Patreon <https://www.patreon.com/obsproject>`_, `OpenCollective
-  <https://opencollective.com/obsproject>`_, or `PayPal
-  <https://www.paypal.me/obsproject>`_.  See our `contribute page
-  <https://obsproject.com/contribute>`_ for more information.
+    cmake --preset macos
+    cmake --build build_macos --config Debug
+    open "build_macos/frontend/Debug/Split Capture.app"
 
-- If you wish to contribute code to the project, please make sure to
-  read the coding and commit guidelines:
-  https://github.com/obsproject/obs-studio/blob/master/CONTRIBUTING.md
-  
-- Code for the project follows the code style guidelines, located
-  here: https://github.com/obsproject/obs-studio/blob/master/CODESTYLE.md
+macOS asks for Screen Recording, Camera and Microphone permission. This build is
+signed ad hoc, so macOS may ask again after each rebuild. To keep the
+permissions, create a local signing identity once and build with the helper::
 
-- Developer/API documentation can be found here:
-  https://obsproject.com/docs
+    build-aux/split-capture-macos-dev.sh setup
+    build-aux/split-capture-macos-dev.sh build
 
-- If you wish to contribute translations, do not submit pull requests.
-  Instead, please use Crowdin.  For more information read this page:
-  https://obsproject.com/wiki/How-To-Contribute-Translations-For-OBS
+The `qualification runbook <docs/dual-capture-qualification.md>`_ explains what
+``setup`` changes in your keychain.
 
-- Contributors to OBS Studio and related repositories are expected to
-  follow our Code of Conduct, which can be read here:
-  https://github.com/obsproject/obs-studio/blob/master/COC.rst
+Windows
+~~~~~~~
 
-- Other ways to contribute are by helping people out with support on
-  our forums or in our community chat.  Please limit support to topics
-  you fully understand -- bad advice is worse than no advice.  When it
-  comes to something that you don't fully know or understand, please
-  defer to the official help or official channels.
+The Windows preset uses the `Visual Studio 18 2026 generator
+<https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html>`_.
+Install CMake 4.2 or later, Visual Studio 2026 with the C++ desktop tools and
+Windows SDK 10.0.26100.0. ::
 
+    cmake --preset windows-x64
+    cmake --build --preset windows-x64
 
-SAST Tools
+The OBS `build instructions
+<https://github.com/obsproject/obs-studio/wiki/Install-Instructions>`_ cover the
+toolchains in more detail. They apply here because the build system is inherited.
+
+Tests
+~~~~~
+
+Add ``-DENABLE_DUAL_CAPTURE_TESTS=ON`` to the configure command and build again.
+Run the command for your platform from the repository root.
+
+macOS::
+
+    ctest --test-dir build_macos -C Debug -R '^dual-capture-' --output-on-failure --no-tests=error
+
+Windows (PowerShell)::
+
+    ctest --test-dir build_x64 -C RelWithDebInfo -R '^dual-capture-' --output-on-failure --no-tests=error
+
+Some of these tests need ``bash``, ``jq`` and ``ffprobe`` and are left out when
+those are missing. To check a finished recording, run
+``test/dual-capture/validate-session.sh /path/to/session``.
+
+iPhone app
 ----------
 
-`PVS-Studio <https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source>`_ - static analyzer for C, C++, C#, and Java code.
+The iPhone app imports a screen recording from Photos, records you with the front
+camera while it plays, and exports one MP4 with the camera picture in the corner.
+Unlike the desktop app, it delivers one combined file. See
+`ios/README.md <ios/README.md>`_ for the build steps and for optional direct
+screen recording on iOS 27.
+
+Help and contributing
+---------------------
+
+- Report problems with Split Capture in `this repository's issues
+  <https://github.com/GeorgeQLe/split-capture/issues>`_, not to the OBS Project.
+- ``CONTRIBUTING.md``, ``CODESTYLE.md`` and ``COC.rst`` come from OBS Studio. The
+  code and commit style in them applies here.
+- Problems that also occur in an official OBS Studio release belong in the
+  `OBS Studio tracker <https://github.com/obsproject/obs-studio/issues>`_.
+
+License and credits
+-------------------
+
+Split Capture is based on OBS Studio and is licensed under the GNU General Public
+License, version 2 or later. See ``COPYING``. Upstream copyright notices,
+contributor credits (``AUTHORS``), APIs, plugin identifiers, internal targets and
+compatibility data layouts are kept.
+
+The recording, encoding and capture engine is the work of the OBS Project and its
+contributors. If it is useful to you, consider `supporting them
+<https://obsproject.com/contribute>`_.
