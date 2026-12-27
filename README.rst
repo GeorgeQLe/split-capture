@@ -47,8 +47,8 @@ Choose a display, a camera, a microphone and an output folder, then press
 - If one file stops unexpectedly, the other one is stopped too and the session is
   marked as partial.
 - The microphone can go to both files, to one of them, or to neither. Desktop
-  audio is optional. ``desktop.mp4`` also gets the microphone and the system audio
-  as separate tracks.
+  audio is optional. Track 1 of ``desktop.mp4`` contains the mix. Each source
+  routed to the desktop recording also gets its own track.
 
 `docs/dual-capture.md <docs/dual-capture.md>`_ describes the audio tracks, the
 manifest and the behavior on errors.
