@@ -23,8 +23,8 @@ Platform          State
 ================  ==========================================================
 macOS             Main target. The full qualification run with real devices
                   is still open.
-Windows x64       Builds and passes the Dual Capture tests in CI. Recording
-                  has not been qualified.
+Windows x64       The build and Dual Capture tests passed on 2026-08-09.
+                  CI is currently off. Recording remains unqualified.
 Linux             Inherited OBS build files only; Dual Capture is untested.
 iPhone            Builds for iOS 26 and later. The tests on physical devices
                   are still open.
@@ -101,8 +101,10 @@ The `qualification runbook <docs/dual-capture-qualification.md>`_ explains what
 Windows
 ~~~~~~~
 
-You need CMake 3.28 or later and Visual Studio 2026 with the Windows SDK
-10.0.26100. ::
+The Windows preset uses the `Visual Studio 18 2026 generator
+<https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html>`_.
+Install CMake 4.2 or later, Visual Studio 2026 with the C++ desktop tools and
+Windows SDK 10.0.26100.0. ::
 
     cmake --preset windows-x64
     cmake --build --preset windows-x64
@@ -114,10 +116,16 @@ toolchains in more detail. They apply here because the build system is inherited
 Tests
 ~~~~~
 
-Add ``-DENABLE_DUAL_CAPTURE_TESTS=ON`` to the configure command, build, and run
-``ctest`` in the build folder::
+Add ``-DENABLE_DUAL_CAPTURE_TESTS=ON`` to the configure command and build again.
+Run the command for your platform from the repository root.
 
-    ctest --test-dir build_macos -C Debug -R '^dual-capture-' --output-on-failure
+macOS::
+
+    ctest --test-dir build_macos -C Debug -R '^dual-capture-' --output-on-failure --no-tests=error
+
+Windows (PowerShell)::
+
+    ctest --test-dir build_x64 -C RelWithDebInfo -R '^dual-capture-' --output-on-failure --no-tests=error
 
 Some of these tests need ``bash``, ``jq`` and ``ffprobe`` and are left out when
 those are missing. To check a finished recording, run
